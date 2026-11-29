@@ -8,7 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from groq import Groq
 from pydantic import BaseModel, Field
 from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
+from google import genai
+from google.genai import types
+import numpy as np
+
 
 load_dotenv()
 
@@ -17,14 +20,16 @@ logger = logging.getLogger(__name__)
 
 # ---------- Config ----------
 LLM_MODEL = "openai/gpt-oss-20b"
-EMBED_MODEL = "all-MiniLM-L6-v2"      # MUST match the ingestion script
+EMBED_MODEL = "gemini-embedding-001"   # MUST match the ingestion script
 COLLECTION_NAME = "resume_rag"           # MUST match the ingestion script
 TOP_K = 4
-SCORE_THRESHOLD = 0.25                # drop weak matches; tune after testing
+SCORE_THRESHOLD = 0.3   
+VECTOR_SIZE = 768                 # drop weak matches; tune after testing
 
 FRONTEND_URL = os.getenv("FRONTEND_URL")
 QDRANT_URL = os.getenv("QDRANT_URL")
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
+GEMINI_API_KEY = os.getenv("GEMINI_API")
 
 # Shared resources, created once at startup
 resources: dict = {}
@@ -40,7 +45,9 @@ def get_groq_client() -> Groq:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Loading embedding model and connecting to Qdrant...")
-    resources["embedder"] = SentenceTransformer(EMBED_MODEL)
+    if not GEMINI_API_KEY:
+        raise ValueError("GEMINI_API_KEY missing in environment.")
+    resources["gemini"] = genai.Client(api_key=GEMINI_API_KEY)
     resources["qdrant"] = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY)
     resources["groq"] = get_groq_client()
     try:
@@ -54,23 +61,41 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Samir Jadhav Portfolio Chatbot API", lifespan=lifespan)
 
+cors_origins = [o for o in [FRONTEND_URL, "http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"] if o]
+if not cors_origins:
+    cors_origins = ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[FRONTEND_URL],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=1000)
 
+def embed_query(question: str) -> list[float]:
+    """Embed the question with Gemini (RETRIEVAL_QUERY pairs with RETRIEVAL_DOCUMENT)."""
+    result = resources["gemini"].models.embed_content(
+        model=EMBED_MODEL,
+        contents=question,
+        config=types.EmbedContentConfig(
+            task_type="RETRIEVAL_QUERY",
+            output_dimensionality=VECTOR_SIZE,
+        ),
+    )
+    v = np.array(result.embeddings[0].values, dtype=np.float32)
+    v = v / np.linalg.norm(v) 
+    return v.tolist()
 
-# ---------- RAG steps ----------
+
+
+
 def retrieve_context(question: str, top_k: int = TOP_K) -> list[dict]:
     """Embed the question the same way as ingestion, then search Qdrant."""
-    vector = resources["embedder"].encode(question, normalize_embeddings=True).tolist()
+    vector = embed_query(question)
 
     result = resources["qdrant"].query_points(
         collection_name=COLLECTION_NAME,
@@ -90,23 +115,6 @@ def retrieve_context(question: str, top_k: int = TOP_K) -> list[dict]:
     ]
 
 
-# def build_system_prompt(chunks: list[dict]) -> str:
-#     context = "\n\n".join(f"[{i + 1}] {c['text']}" for i, c in enumerate(chunks))
-#     return f"""
-# You are an AI assistant representing a job candidate named Samir Jadhav.
-
-# Below is the retrieved context about the candidate:
-# {context}
-
-# Rules:
-# 1. Answer only using this context.
-# 2. Never hallucinate.
-# 3. If the context does not contain the answer, say:
-#    "I don't have enough information to answer that."
-# 4. Be professional, friendly, and concise.
-# 5. Answer as if HR or an interviewer is asking.
-# 6. Structure your output in proper format.
-# """
 
 
 def build_system_prompt(chunks: list[dict]) -> str:
@@ -181,7 +189,7 @@ def ask_candidate(question: str, chunks: list[dict]) -> str:
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to Samir Jadhav's Personal & Professional RAG Chatbot API",
+        "message": "Welcome to Samir Jadhav's Personal & Professional RAG Chatbot ",
         "status": "online",
         "docs": "/docs",
     }

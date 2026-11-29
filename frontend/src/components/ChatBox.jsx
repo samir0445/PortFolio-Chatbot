@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
+import ChatHeader from "./ChatHeader";
 import MessageBubble from "./MessageBubble";
+import SuggestionChips from "./SuggestionChips";
 import TypingIndicator from "./TypingIndicator";
 import InputBar from "./InputBar";
 import PlaceholderMessage from "./PlaceholderMessage";
@@ -8,8 +10,27 @@ import "../styles/chatbox.css";
 const RAW_API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const API_URL = RAW_API_URL.replace(/\/+$/, "");
 
-export default function ChatBox() {
-  const [messages, setMessages] = useState([]);
+const INITIAL_SUGGESTIONS = [
+  "What are Samir's top projects?",
+  "What is his tech stack?",
+  "Tell me about his internships & experience"
+];
+
+const getCurrentTime = () => {
+  const now = new Date();
+  return now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+};
+
+export default function ChatBox({ theme, toggleTheme }) {
+  const [messages, setMessages] = useState([
+    {
+      id: "initial-bot",
+      role: "bot",
+      content: "Hello! Welcome to my portfolio chat. What would you like to know about Samir today?",
+      timestamp: getCurrentTime()
+    }
+  ]);
+  const [suggestions, setSuggestions] = useState(INITIAL_SUGGESTIONS);
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
@@ -19,11 +40,21 @@ export default function ChatBox() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isLoading]);
+  }, [messages, isLoading, suggestions]);
 
   const handleSend = async (text) => {
-    const userMessage = { role: "user", content: text };
+    if (!text || isLoading) return;
+
+    const userTime = getCurrentTime();
+    const userMessage = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      content: text,
+      timestamp: userTime
+    };
+
     setMessages((prev) => [...prev, userMessage]);
+    setSuggestions([]); // Clear initial quick chips once user interacts
     setIsLoading(true);
 
     try {
@@ -39,15 +70,23 @@ export default function ChatBox() {
       }
 
       const data = await res.json();
-      const botMessage = { role: "bot", content: data.answer || "No response received." };
+      const botMessage = {
+        id: `bot-${Date.now()}`,
+        role: "bot",
+        content: data.answer || "I don't have enough information to answer that.",
+        timestamp: getCurrentTime()
+      };
+
       setMessages((prev) => [...prev, botMessage]);
     } catch (err) {
       const errorMessage = {
+        id: `bot-err-${Date.now()}`,
         role: "bot",
         content:
           err.message && !err.message.includes("Failed to fetch") && !err.message.includes("NetworkError")
             ? `⚠️ ${err.message}`
-            : "⚠️ Unable to reach the server. If the backend is hosted on Render's free tier, it may be waking up from sleep (~30-50s). Please try sending your question again in a moment!",
+            : "⚠️ Unable to reach the server. If this is on Render's free tier, the backend may be waking up (~30s). Please try sending your question again in a moment!",
+        timestamp: getCurrentTime()
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
@@ -56,25 +95,39 @@ export default function ChatBox() {
   };
 
   return (
-    <div className="chatbox-wrapper">
-      <div className="chatbox-header">
-        <span className="header-icon">🤖</span>
-        <div className="header-text">
-          <h2>Samir Jadhav</h2>
-          <span className="header-subtitle">AI-Powered Personal Chatbot</span>
+    <div className={`chatbox-page-canvas ${theme === "dark" ? "canvas-dark" : "canvas-light"}`}>
+      <div className={`chatbox-wrapper ${theme === "dark" ? "wrapper-dark" : "wrapper-light"}`}>
+        <ChatHeader theme={theme} toggleTheme={toggleTheme} />
+
+        <div className="chatbox-body">
+          {messages.length === 1 && (
+            <PlaceholderMessage onSelectQuestion={handleSend} />
+          )}
+
+          {messages.map((msg) => (
+            <MessageBubble
+              key={msg.id}
+              role={msg.role}
+              content={msg.content}
+              timestamp={msg.timestamp}
+            />
+          ))}
+
+          {/* Quick interactive suggestion pills matching user's design */}
+          {suggestions.length > 0 && (
+            <SuggestionChips
+              suggestions={suggestions}
+              onSelect={handleSend}
+              disabled={isLoading}
+            />
+          )}
+
+          {isLoading && <TypingIndicator />}
+          <div ref={messagesEndRef} />
         </div>
-      </div>
 
-      <div className="chatbox-body">
-        {messages.length === 0 && <PlaceholderMessage />}
-        {messages.map((msg, idx) => (
-          <MessageBubble key={idx} role={msg.role} content={msg.content} />
-        ))}
-        {isLoading && <TypingIndicator />}
-        <div ref={messagesEndRef} />
+        <InputBar onSend={handleSend} disabled={isLoading} />
       </div>
-
-      <InputBar onSend={handleSend} disabled={isLoading} />
     </div>
   );
 }

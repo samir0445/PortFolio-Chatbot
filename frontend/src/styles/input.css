@@ -1,77 +1,90 @@
-/* Input bar */
+/* Uplifted Input Bar */
 .input-bar {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.85rem 1rem;
-  background: #16162a;
-  border-top: 1px solid rgba(139, 92, 246, 0.2);
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem;
+  background-color: var(--input-bar-bg);
+  border-top: 1px solid var(--border-color);
   flex-shrink: 0;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.03);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .input-field {
   flex: 1;
-  padding: 0.75rem 1rem;
-  border-radius: 1.5rem;
-  border: 1px solid rgba(139, 92, 246, 0.3);
-  background: #1e1e3a;
-  color: #e2e0f0;
-  font-size: 0.95rem;
+  padding: 0.75rem 1.15rem;
+  border-radius: 24px;
+  border: 1px solid var(--input-border);
+  background-color: var(--input-field-bg);
+  color: var(--input-field-text);
+  font-size: 0.94rem;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
   font-family: inherit;
+  transition: all 0.2s ease;
 }
 
 .input-field::placeholder {
-  color: #6b6999;
+  color: var(--text-muted);
 }
 
 .input-field:focus {
-  border-color: #8b5cf6;
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+  border-color: #0277fa;
+  box-shadow: 0 0 0 3px rgba(2, 119, 250, 0.18);
 }
 
 .input-field:disabled {
-  opacity: 0.5;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
+/* Circular Blue Send Button matching uploaded image */
 .send-btn {
   width: 44px;
   height: 44px;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  background: linear-gradient(135deg, #0277fa 0%, #0066d6 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.15s, opacity 0.2s;
   flex-shrink: 0;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(2, 119, 250, 0.3);
+}
+
+.send-btn svg {
+  transform: translate(1px, -1px);
 }
 
 .send-btn:hover:not(:disabled) {
-  transform: scale(1.08);
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(2, 119, 250, 0.4);
 }
 
 .send-btn:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .send-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .input-bar {
-    padding: 0.65rem 0.75rem;
-    /* Safe area for mobile bottom bars */
-    padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.75rem 0.85rem;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   }
   .input-field {
-    font-size: 1rem; /* prevent iOS zoom */
-    padding: 0.7rem 0.9rem;
+    font-size: 1rem; /* Prevents auto-zoom on iOS */
+    padding: 0.65rem 0.95rem;
+  }
+  .send-btn {
+    width: 40px;
+    height: 40px;
   }
 }

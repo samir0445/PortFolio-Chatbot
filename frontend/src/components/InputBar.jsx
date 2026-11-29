@@ -23,7 +23,7 @@ export default function InputBar({ onSend, disabled }) {
       <input
         type="text"
         className="input-field"
-        placeholder="Type your question..."
+        placeholder="Enter your message..."
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -33,20 +33,15 @@ export default function InputBar({ onSend, disabled }) {
         className="send-btn"
         onClick={handleSend}
         disabled={disabled || !text.trim()}
-        title="Send"
+        title="Send message"
       >
         <svg
           viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          width="20"
+          height="20"
+          fill="currentColor"
         >
-          <line x1="22" y1="2" x2="11" y2="13" />
-          <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
         </svg>
       </button>
     </div>

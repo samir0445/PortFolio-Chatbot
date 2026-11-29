@@ -1,91 +1,179 @@
-/* Message bubbles */
+/* Message Rows */
 .message-row {
   display: flex;
   align-items: flex-end;
   gap: 0.5rem;
-  max-width: 85%;
-  animation: fadeSlideIn 0.3s ease;
-}
-
-.user-row {
-  align-self: flex-end;
-  flex-direction: row-reverse;
+  width: 100%;
+  animation: messageFadeIn 0.25s ease-out;
 }
 
 .bot-row {
-  align-self: flex-start;
+  justify-content: flex-start;
 }
 
-.bot-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #6d28d9, #8b5cf6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
-  flex-shrink: 0;
+.user-row {
+  justify-content: flex-end;
 }
 
+/* Base Bubble */
 .message-bubble {
-  padding: 0.75rem 1rem;
-  border-radius: 1.1rem;
-  font-size: 0.95rem;
+  max-width: 82%;
+  padding: 0.85rem 1.15rem;
+  font-size: 0.94rem;
   line-height: 1.55;
-  word-wrap: break-word;
-  white-space: pre-wrap;
+  word-break: break-word;
+  position: relative;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
-.user-bubble {
-  background: linear-gradient(135deg, #7c3aed, #6d28d9);
-  color: #ffffff;
-  border-bottom-right-radius: 4px;
-}
-
+/* Bot Message Bubble: Themed speech bubble with soft drop shadow */
 .bot-bubble {
-  background: #2d2b55;
-  color: #e2e0f0;
-  border-bottom-left-radius: 4px;
+  background-color: var(--bot-bubble-bg);
+  color: var(--bot-bubble-text);
+  border-radius: 20px 20px 20px 4px;
+  box-shadow: var(--bot-bubble-shadow);
+  border: 1px solid var(--bot-bubble-border);
 }
 
-/* Typing indicator dots */
-.typing-indicator {
+/* User Message Bubble: Vibrant blue pill matching uploaded image */
+.user-bubble {
+  background: var(--user-bubble-bg);
+  color: var(--user-bubble-text);
+  border-radius: 20px 20px 4px 20px;
+  box-shadow: 0 4px 14px rgba(2, 119, 250, 0.25);
+}
+
+/* Bubble Content Formatting */
+.bubble-content p {
+  margin: 0;
+}
+
+.bubble-content p + p {
+  margin-top: 0.5rem;
+}
+
+.bubble-list-item {
+  list-style-type: none;
+  position: relative;
+  padding-left: 1.1rem;
+  margin-top: 0.35rem;
+}
+
+.bubble-list-item::before {
+  content: "•";
+  position: absolute;
+  left: 0.2rem;
+  color: #0277fa;
+  font-weight: bold;
+}
+
+.user-bubble .bubble-list-item::before {
+  color: #ffffff;
+}
+
+/* Bubble Timestamp & Status Meta */
+.bubble-meta {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
-  padding: 0.85rem 1.2rem;
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
 }
 
-.typing-indicator .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #a78bfa;
-  animation: dotPulse 1.4s ease-in-out infinite;
+.bot-bubble .bubble-time {
+  color: var(--text-muted);
 }
-.typing-indicator .dot:nth-child(2) {
+
+.user-bubble .bubble-time {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.bubble-check {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Quick Interactive Suggestion Chips (Outlined Pills) */
+.suggestion-chips-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+  margin: 0.3rem 0;
+  animation: messageFadeIn 0.35s ease-out;
+}
+
+.suggestion-chip {
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  border: 1.5px solid var(--chip-border);
+  border-radius: 24px;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(2, 119, 250, 0.08);
+  transition: all 0.2s ease;
+  text-align: right;
+  max-width: 90%;
+  outline: none;
+}
+
+.suggestion-chip:hover:not(:disabled) {
+  background: var(--chip-hover-bg);
+  border-color: #0277fa;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(2, 119, 250, 0.18);
+}
+
+.suggestion-chip:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.suggestion-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Typing Indicator */
+.typing-bubble {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.85rem 1.15rem;
+}
+
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #0277fa;
+  animation: typingBounce 1.4s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(2) {
   animation-delay: 0.2s;
 }
-.typing-indicator .dot:nth-child(3) {
+
+.typing-dot:nth-child(3) {
   animation-delay: 0.4s;
 }
 
-@keyframes dotPulse {
+@keyframes typingBounce {
   0%, 80%, 100% {
-    transform: scale(0.6);
+    transform: translateY(0);
     opacity: 0.4;
   }
   40% {
-    transform: scale(1);
+    transform: translateY(-5px);
     opacity: 1;
   }
 }
 
-@keyframes fadeSlideIn {
+@keyframes messageFadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -93,12 +181,14 @@
   }
 }
 
-@media (max-width: 600px) {
-  .message-row {
-    max-width: 92%;
-  }
+@media (max-width: 640px) {
   .message-bubble {
+    max-width: 88%;
+    padding: 0.75rem 1rem;
     font-size: 0.9rem;
-    padding: 0.65rem 0.9rem;
+  }
+  .suggestion-chip {
+    font-size: 0.83rem;
+    padding: 0.5rem 0.95rem;
   }
 }

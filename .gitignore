@@ -14,7 +14,7 @@ env/
 node_modules/
 dist/
 frontend/dist/
-
+AppData/
 # ===== Environment & Secrets =====
 .env
 .env.*
